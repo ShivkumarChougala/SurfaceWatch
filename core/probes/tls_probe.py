@@ -16,9 +16,11 @@ class TLSProbe(BaseProbe):
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
 
+        server_name = endpoint.host if endpoint.host else endpoint.ip
+
         try:
             with socket.create_connection((endpoint.ip, endpoint.port), timeout=3) as sock:
-                with context.wrap_socket(sock, server_hostname=endpoint.ip) as tls_sock:
+                with context.wrap_socket(sock, server_hostname=server_name) as tls_sock:
                     cert = tls_sock.getpeercert()
                     cipher = tls_sock.cipher()
 
@@ -30,6 +32,7 @@ class TLSProbe(BaseProbe):
                             "cipher": cipher[0] if cipher else "",
                             "cert_subject": str(cert.get("subject", "")),
                             "cert_issuer": str(cert.get("issuer", "")),
+                            "server_name": server_name,
                         },
                     )
         except Exception:

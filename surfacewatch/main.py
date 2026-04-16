@@ -3,6 +3,7 @@ from typing import Dict, List
 import typer
 import urllib3
 
+from core.findings import generate_findings
 from core.orchestrator import run_probe_pipeline
 from core.resolver import resolve_domain
 from core.portscan import scan_ports
@@ -26,7 +27,10 @@ def scan_target(target: str) -> None:
 
     typer.echo(f"[+] Resolved IPs: {', '.join(ips)}")
 
-    ports_to_check = [21, 22, 25, 53, 80, 443] ## for  now its linear based in future we fix this
+    ports_to_check = [
+        21, 22, 25, 53, 80, 443
+    ] ## linear for now, to test the pipeline
+
     port_results: Dict[str, List[int]] = {}
 
     for ip in ips:
@@ -37,7 +41,8 @@ def scan_target(target: str) -> None:
         else:
             typer.echo(f"[-] {ip} no target ports open")
 
-    classified_services = run_probe_pipeline(port_results)
+    classified_services = run_probe_pipeline(target, port_results)
+    findings = generate_findings(classified_services)
 
     typer.echo("\n[+] Classified Services:")
     for item in classified_services:
@@ -47,11 +52,20 @@ def scan_target(target: str) -> None:
             if ev.success:
                 typer.echo(f"      [{ev.probe}] success -> {ev.data}")
 
+    if findings:
+        typer.echo("\n[+] Findings:")
+        for finding in findings:
+            typer.echo(
+                f"    - {finding['type']} | {finding['ip']}:{finding['port']} "
+                f"| service={finding['service']} | confidence={finding['confidence']}"
+            )
+
     result = {
         "target": target,
         "ips": ips,
         "ports": port_results,
         "services": [item.to_dict() for item in classified_services],
+        "findings": findings,
     }
 
     output_path = save_scan_result(target, result)

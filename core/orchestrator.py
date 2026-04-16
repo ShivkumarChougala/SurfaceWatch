@@ -6,8 +6,8 @@ from core.models import ClassifiedService, Endpoint, ProbeEvidence
 from core.probes import PROBE_REGISTRY
 
 
-def run_probe_pipeline(port_results: Dict[str, List[int]]) -> List[ClassifiedService]:
-    endpoints: List[Endpoint] = build_endpoints(port_results)
+def run_probe_pipeline(host: str, port_results: Dict[str, List[int]]) -> List[ClassifiedService]:
+    endpoints: List[Endpoint] = build_endpoints(port_results, host=host)
     classified_services: List[ClassifiedService] = []
 
     for endpoint in endpoints:
